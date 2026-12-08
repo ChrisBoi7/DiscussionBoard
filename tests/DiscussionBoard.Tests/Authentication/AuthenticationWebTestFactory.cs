@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -16,14 +17,18 @@ internal sealed class AuthenticationWebTestFactory : WebApplicationFactory<Discu
     private readonly SqliteConnection _connection = new("Data Source=:memory:");
     private readonly bool _enableTestUser;
 
-    public AuthenticationWebTestFactory(bool enableTestUser = false) => _enableTestUser = enableTestUser;
+    public AuthenticationWebTestFactory(bool enableTestUser = false) =>
+        _enableTestUser = enableTestUser;
 
     public async Task InitializeDatabaseAsync()
     {
         await _connection.OpenAsync();
         _ = Server;
+
         using var scope = Services.CreateScope();
-        await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>()
+
+        await scope.ServiceProvider
+            .GetRequiredService<ApplicationDbContext>()
             .Database.EnsureCreatedAsync();
     }
 
@@ -36,35 +41,60 @@ internal sealed class AuthenticationWebTestFactory : WebApplicationFactory<Discu
     public HttpClient AuthenticatedClient(string userId)
     {
         var client = Client();
-        client.DefaultRequestHeaders.Add(TestUserAuthenticationHandler.UserHeader, userId);
+        client.DefaultRequestHeaders.Add(
+            TestUserAuthenticationHandler.UserHeader,
+            userId);
+
         return client;
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        // Development matches the existing application's no-confirmation test behavior.
+        // Development matches the application's no-confirmation test behavior.
         builder.UseEnvironment("Development");
+
+        // The tests create their own Admin role and users.
+        builder.ConfigureAppConfiguration((_, configuration) =>
+        {
+            configuration.AddInMemoryCollection(
+                new Dictionary<string, string?>
+                {
+                    ["SkipStartupAdminSeeding"] = "true"
+                });
+        });
+
         builder.ConfigureServices(services =>
         {
-            services.AddDataProtection().UseEphemeralDataProtectionProvider();
+            services.AddDataProtection()
+                .UseEphemeralDataProtectionProvider();
+
             if (_enableTestUser)
             {
                 services.AddAuthentication()
                     .AddScheme<AuthenticationSchemeOptions, TestUserAuthenticationHandler>(
-                        TestUserAuthenticationHandler.Scheme, _ => { });
+                        TestUserAuthenticationHandler.Scheme,
+                        _ => { });
+
                 services.PostConfigure<AuthenticationOptions>(options =>
-                    options.DefaultAuthenticateScheme = TestUserAuthenticationHandler.Scheme);
+                    options.DefaultAuthenticateScheme =
+                        TestUserAuthenticationHandler.Scheme);
             }
+
             services.RemoveAll<DbContextOptions<ApplicationDbContext>>();
             services.RemoveAll<ApplicationDbContext>();
-            services.AddDbContext<ApplicationDbContext>(options => options.UseSqlite(_connection));
+
+            services.AddDbContext<ApplicationDbContext>(options =>
+                options.UseSqlite(_connection));
         });
     }
 
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);
-        if (disposing) _connection.Dispose();
+
+        if (disposing)
+        {
+            _connection.Dispose();
+        }
     }
 }
-
