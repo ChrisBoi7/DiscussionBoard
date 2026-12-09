@@ -1,14 +1,20 @@
 @page "/Forums"
 @model ForumsModel
-@{ ViewData["Title"] = "Forums"; }
-<h1>Forums</h1>
-@if (User.IsInRole("Admin"))
-{
-    <a asp-page="/Forums/Create" class="btn btn-primary mb-3">
-        Create Forum
-    </a>
+@{
+    ViewData["Title"] = "Forums";
 }
-@foreach (var forum in Model.Items)
-{
-    <partial name="/Pages/Forums/_ForumCard.cshtml" model="forum" />
-}
+
+<section class="space-panel">
+    <h1 class="space-panel-heading">Forums</h1>
+    <div class="space-panel-body">
+        <p>Choose a space and jump into a conversation.</p>
+        @if (User.IsInRole("Admin"))
+        {
+            <a asp-page="/Forums/Create" class="btn btn-primary mb-3">Create Forum</a>
+        }
+        @foreach (var forum in Model.Items)
+        {
+            <partial name="/Pages/Forums/_ForumCard.cshtml" model="forum" />
+        }
+    </div>
+</section>

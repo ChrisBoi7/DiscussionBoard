@@ -1,12 +1,119 @@
 @page "/Discussion/{threadId:int}"
 @model DiscussionBoard.Pages.Discussions.DetailsModel
-@using System.Security.Claims
 @using DiscussionBoard.Authorization
 @inject IApplicationAuthorizationService Authorization
-@{ ViewData["Title"] = Model.Thread.Title; }
-<a asp-page="/Forums/Details" asp-route-id="@Model.Thread.ForumId">Back to @Model.Thread.Forum.Name</a>
-<h1>@Model.Thread.Title</h1><p>@Model.Thread.Content</p><p class="text-muted"><partial name="/Pages/Shared/_Author.cshtml" model="Model.Thread.ApplicationUser" /> — @Model.Thread.CreatedAt.ToLocalTime().ToString("g")</p>
-@if (await Authorization.CanEditAsync(User, Model.Thread)) { <a asp-page="/Discussions/Edit" asp-route-id="@Model.Thread.Id">Edit</a> }
-<hr/><h2>Replies</h2><div asp-validation-summary="All" class="text-danger"></div>
-@if (User.Identity?.IsAuthenticated == true) { <form method="post" asp-page-handler="Reply" asp-route-threadId="@Model.Thread.Id"><label for="reply-thread">Reply</label><textarea id="reply-thread" name="Input.Content" class="form-control" required maxlength="10000"></textarea><button class="btn btn-primary mt-2 mb-3">Post Reply</button></form> } else { <p>Login to reply.</p> }
-@foreach (var node in Model.PostTree) { <partial name="/Pages/Discussions/_PostTree.cshtml" model="node" /> }
+
+@{
+    ViewData["Title"] = Model.Thread.Title;
+    var discussionUrl = $"/Discussion/{Model.Thread.Id}";
+}
+
+<a class="d-inline-block mb-3"
+   asp-page="/Forums/Details"
+   asp-route-id="@Model.Thread.ForumId">
+    &laquo; Back to @Model.Thread.Forum.Name
+</a>
+
+<section class="space-panel">
+<h1 class="space-panel-heading">@Model.Thread.Title</h1>
+<div class="space-panel-body">
+<p>@Model.Thread.Content</p>
+<p class="text-muted">
+    <partial name="/Pages/Shared/_Author.cshtml" model="Model.Thread.ApplicationUser" />
+    — @Model.Thread.CreatedAt.ToLocalTime().ToString("g")
+</p>
+
+@if (await Authorization.CanEditAsync(User, Model.Thread))
+{
+    <a asp-page="/Discussions/Edit" asp-route-id="@Model.Thread.Id">Edit discussion</a>
+}
+
+<div class="space-reactions" aria-label="Discussion likes and dislikes">
+    <span class="space-reaction-counts">
+        Likes: @Model.DiscussionVoteSummary.Upvotes
+        <span aria-hidden="true">|</span>
+        Dislikes: @Model.DiscussionVoteSummary.Downvotes
+    </span>
+
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <form method="post"
+              asp-page-handler="VoteDiscussion"
+              asp-route-threadId="@Model.Thread.Id"
+              class="d-inline">
+            <input type="hidden" name="value" value="1" />
+            <button type="submit"
+                    class="btn btn-sm btn-outline-success"
+                    aria-label="Like this discussion"
+                    aria-pressed="@(Model.DiscussionVoteSummary.CurrentUserVote == 1)">
+                Like
+            </button>
+        </form>
+
+        <form method="post"
+              asp-page-handler="VoteDiscussion"
+              asp-route-threadId="@Model.Thread.Id"
+              class="d-inline">
+            <input type="hidden" name="value" value="-1" />
+            <button type="submit"
+                    class="btn btn-sm btn-outline-danger"
+                    aria-label="Dislike this discussion"
+                    aria-pressed="@(Model.DiscussionVoteSummary.CurrentUserVote == -1)">
+                Dislike
+            </button>
+        </form>
+
+        @if (Model.DiscussionVoteSummary.CurrentUserVote.HasValue)
+        {
+            <form method="post"
+                  asp-page-handler="VoteDiscussion"
+                  asp-route-threadId="@Model.Thread.Id"
+                  class="d-inline">
+                <input type="hidden" name="value" value="0" />
+                <button type="submit"
+                        class="btn btn-sm btn-link"
+                        aria-label="Remove your reaction from this discussion">
+                    Remove reaction
+                </button>
+            </form>
+        }
+    }
+    else
+    {
+        <a asp-area="Identity"
+           asp-page="/Account/Login"
+           asp-route-returnUrl="@discussionUrl">
+            Log in to like or dislike
+        </a>
+    }
+</div>
+
+<hr />
+<h2>Replies</h2>
+<div asp-validation-summary="All" class="text-danger"></div>
+
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <form method="post"
+          asp-page-handler="Reply"
+          asp-route-threadId="@Model.Thread.Id">
+        <label for="reply-thread">Reply</label>
+        <textarea id="reply-thread"
+                  name="Input.Content"
+                  class="form-control"
+                  required
+                  maxlength="10000"></textarea>
+        <button type="submit" class="btn btn-primary mt-2 mb-3">Post Reply</button>
+    </form>
+}
+else
+{
+    <p>Log in to reply.</p>
+}
+
+@foreach (var node in Model.PostTree)
+{
+    <partial name="/Pages/Discussions/_PostTree.cshtml" model="node" />
+}
+</div>
+</section>

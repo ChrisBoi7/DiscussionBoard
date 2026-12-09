@@ -24,6 +24,8 @@ namespace DiscussionBoard
                 "Logs",
                 "discussionboard-.json");
 
+            builder.Services.AddScoped<VotingService>();
+
             builder.Configuration["Serilog:WriteTo:1:Args:configure:0:Args:path"] = logPath;
 
             builder.Services.AddSerilog((services, configuration) => configuration
@@ -198,12 +200,14 @@ namespace DiscussionBoard
                 }
             }
 
-            // Prevent the application from being embedded in another site's frame.
+            // Prevent the application from being embedded in another site's frame, prevents clickjacking
             app.Use(async (context, next) =>
             {
                 context.Response.OnStarting(() =>
                 {
-                    context.Response.Headers.XFrameOptions = "DENIED";
+                    context.Response.Headers.XFrameOptions = "DENY";
+                    context.Response.Headers["Content-Security-Policy"] =
+                        "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self' data:";
                     return Task.CompletedTask;
                 });
 
@@ -221,7 +225,7 @@ namespace DiscussionBoard
                 app.UseExceptionHandler("/Error");
             }
 
-            // Process proxy headers before routing and authentication.
+            // Process proxy headers before routing and authenticating
             app.UseForwardedHeaders();
 
             app.UseRouting();

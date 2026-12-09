@@ -1,17 +1,139 @@
-@model DiscussionBoard.Services.PostTreeBuilder.Node
+@model DiscussionBoard.ViewModels.PostTreeVoteViewModel
 @using DiscussionBoard.Authorization
 @inject IApplicationAuthorizationService Authorization
-<article class="border rounded p-3 mb-3" aria-label="Post" data-post-id="@Model.Post.Id">
- <p class="mb-1">@Model.Post.Content</p>
- <small class="text-muted"><partial name="/Pages/Shared/_Author.cshtml" model="Model.Post.ApplicationUser" /> — @Model.Post.CreatedAt.ToLocalTime().ToString("g")</small>
- @if (await Authorization.CanEditAsync(User, Model.Post)) { <a asp-page="/Discussions/EditPost" asp-route-threadId="@Model.Post.DiscussionThreadId" asp-route-postId="@Model.Post.Id">Edit</a> }
- @if (User.Identity?.IsAuthenticated == true) {
-  <details class="mt-2"><summary class="btn btn-sm btn-outline-primary">Reply to this post</summary>
-   <form method="post" asp-page-handler="Reply" asp-route-threadId="@Model.Post.DiscussionThreadId" class="mt-2">
-    <input type="hidden" name="Input.ParentPostId" value="@Model.Post.Id" />
-    <label for="reply-@Model.Post.Id">Your reply</label><textarea id="reply-@Model.Post.Id" name="Input.Content" class="form-control" required maxlength="10000"></textarea>
-    <button type="submit" class="btn btn-primary btn-sm mt-2">Post reply</button>
-   </form></details>
- }
- @if (Model.Replies.Count > 0) { <div class="ms-4 mt-3 ps-3 border-start border-3" aria-label="Replies to this post"> @foreach (var reply in Model.Replies) { <partial name="/Pages/Discussions/_PostTree.cshtml" model="reply" /> } </div> }
+@{
+    var discussionUrl = $"/Discussion/{Model.Post.DiscussionThreadId}";
+}
+
+<article class="border rounded p-3 mb-3"
+         aria-label="Post"
+         data-post-id="@Model.Post.Id">
+
+    <p class="mb-1">@Model.Post.Content</p>
+
+    <small class="text-muted">
+        <partial name="/Pages/Shared/_Author.cshtml"
+                 model="Model.Post.ApplicationUser" />
+        — @Model.Post.CreatedAt.ToLocalTime().ToString("g")
+    </small>
+
+    @if (await Authorization.CanEditAsync(User, Model.Post))
+    {
+        <a asp-page="/Discussions/EditPost"
+           asp-route-threadId="@Model.Post.DiscussionThreadId"
+           asp-route-postId="@Model.Post.Id">Edit</a>
+    }
+
+    <div class="space-reactions" aria-label="Post likes and dislikes">
+        <span class="space-reaction-counts">
+            Likes: @Model.VoteSummary.Upvotes
+            <span aria-hidden="true">|</span>
+            Dislikes: @Model.VoteSummary.Downvotes
+        </span>
+
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <form method="post"
+                  asp-page-handler="VotePost"
+                  asp-route-threadId="@Model.Post.DiscussionThreadId"
+                  asp-route-postId="@Model.Post.Id"
+                  class="d-inline">
+                <input type="hidden" name="value" value="1" />
+                <button type="submit"
+                        class="btn btn-sm btn-outline-success"
+                        aria-label="Like this post"
+                        aria-pressed="@(Model.VoteSummary.CurrentUserVote == 1)">
+                    Like
+                </button>
+            </form>
+
+            <form method="post"
+                  asp-page-handler="VotePost"
+                  asp-route-threadId="@Model.Post.DiscussionThreadId"
+                  asp-route-postId="@Model.Post.Id"
+                  class="d-inline">
+                <input type="hidden" name="value" value="-1" />
+                <button type="submit"
+                        class="btn btn-sm btn-outline-danger"
+                        aria-label="Dislike this post"
+                        aria-pressed="@(Model.VoteSummary.CurrentUserVote == -1)">
+                    Dislike
+                </button>
+            </form>
+
+            @if (Model.VoteSummary.CurrentUserVote.HasValue)
+            {
+                <form method="post"
+                      asp-page-handler="VotePost"
+                      asp-route-threadId="@Model.Post.DiscussionThreadId"
+                      asp-route-postId="@Model.Post.Id"
+                      class="d-inline">
+                    <input type="hidden" name="value" value="0" />
+                    <button type="submit"
+                            class="btn btn-sm btn-link"
+                            aria-label="Remove your reaction from this post">
+                        Remove reaction
+                    </button>
+                </form>
+            }
+        }
+        else
+        {
+            <a asp-area="Identity"
+               asp-page="/Account/Login"
+               asp-route-returnUrl="@discussionUrl">
+                Log in to like or dislike
+            </a>
+        }
+    </div>
+
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <details class="mt-2">
+            <summary class="btn btn-sm btn-outline-primary">
+                Reply to this post
+            </summary>
+
+            <form method="post"
+                  asp-page-handler="Reply"
+                  asp-route-threadId="@Model.Post.DiscussionThreadId"
+                  class="mt-2">
+                <input type="hidden"
+                       name="Input.ParentPostId"
+                       value="@Model.Post.Id" />
+
+                <label for="reply-@Model.Post.Id">Your reply</label>
+                <textarea id="reply-@Model.Post.Id"
+                          name="Input.Content"
+                          class="form-control"
+                          required
+                          maxlength="10000"></textarea>
+
+                <button type="submit"
+                        class="btn btn-primary btn-sm mt-2">
+                    Post reply
+                </button>
+            </form>
+        </details>
+    }
+    else
+    {
+        <p class="mt-2">
+            <a asp-area="Identity" asp-page="/Account/Login">
+                Log in to reply
+            </a>
+        </p>
+    }
+
+    @if (Model.Replies.Count > 0)
+    {
+        <div class="ms-4 mt-3 ps-3 border-start border-3"
+             aria-label="Replies to this post">
+            @foreach (var reply in Model.Replies)
+            {
+                <partial name="/Pages/Discussions/_PostTree.cshtml"
+                         model="reply" />
+            }
+        </div>
+    }
 </article>

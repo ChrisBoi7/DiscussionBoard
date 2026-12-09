@@ -131,6 +131,35 @@ namespace DiscussionBoard.Data.Migrations
                     b.ToTable("DiscussionThreads");
                 });
 
+            modelBuilder.Entity("DiscussionBoard.Models.DiscussionVote", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ApplicationUserId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("DiscussionThreadId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Value")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApplicationUserId");
+
+                    b.HasIndex("DiscussionThreadId", "ApplicationUserId")
+                        .IsUnique();
+
+                    b.ToTable("DiscussionVotes", t =>
+                        {
+                            t.HasCheckConstraint("CK_DiscussionVotes_Value", "Value IN (-1, 1)");
+                        });
+                });
+
             modelBuilder.Entity("DiscussionBoard.Models.Forum", b =>
                 {
                     b.Property<int>("Id")
@@ -196,6 +225,35 @@ namespace DiscussionBoard.Data.Migrations
                     b.HasIndex("ParentPostId");
 
                     b.ToTable("Posts");
+                });
+
+            modelBuilder.Entity("DiscussionBoard.Models.PostVote", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ApplicationUserId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("PostId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Value")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApplicationUserId");
+
+                    b.HasIndex("PostId", "ApplicationUserId")
+                        .IsUnique();
+
+                    b.ToTable("PostVotes", t =>
+                        {
+                            t.HasCheckConstraint("CK_PostVotes_Value", "Value IN (-1, 1)");
+                        });
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
@@ -349,6 +407,23 @@ namespace DiscussionBoard.Data.Migrations
                     b.Navigation("Forum");
                 });
 
+            modelBuilder.Entity("DiscussionBoard.Models.DiscussionVote", b =>
+                {
+                    b.HasOne("DiscussionBoard.Models.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("ApplicationUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("DiscussionBoard.Models.DiscussionThread", "DiscussionThread")
+                        .WithMany()
+                        .HasForeignKey("DiscussionThreadId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("DiscussionThread");
+                });
+
             modelBuilder.Entity("DiscussionBoard.Models.Post", b =>
                 {
                     b.HasOne("DiscussionBoard.Models.ApplicationUser", "ApplicationUser")
@@ -373,6 +448,23 @@ namespace DiscussionBoard.Data.Migrations
                     b.Navigation("DiscussionThread");
 
                     b.Navigation("ParentPost");
+                });
+
+            modelBuilder.Entity("DiscussionBoard.Models.PostVote", b =>
+                {
+                    b.HasOne("DiscussionBoard.Models.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("ApplicationUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("DiscussionBoard.Models.Post", "Post")
+                        .WithMany()
+                        .HasForeignKey("PostId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Post");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>

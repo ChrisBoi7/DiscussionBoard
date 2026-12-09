@@ -1,10 +1,53 @@
-﻿@page
+@page
 @model IndexModel
 @{
-    ViewData["Title"] = "Home page";
+    ViewData["Title"] = "Home";
 }
 
-<div class="text-center">
-    <h1 class="display-4">The-Discussion-Board</h1>
-    <p>Learn More Here <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<section class="space-home-hero mb-3">
+    <h1>Welcome to Discussion-Space</h1>
+    <p class="mb-3">Your corner of the internet to find a conversation, share an idea, and meet people who are into the same things.</p>
+    <a asp-page="/Forums/Index" class="btn btn-primary">Explore the forums</a>
+</section>
+
+<div class="space-home-grid">
+    <aside class="space-panel">
+        <h2 class="space-panel-heading">Your Space</h2>
+        <div class="space-panel-body">
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <p>Welcome back, @User.Identity.Name!</p>
+                <p><a asp-page="/MyProfile">View your profile</a></p>
+                <p class="mb-0"><a asp-page="/Forums/Index">Browse forum topics</a></p>
+            }
+            else
+            {
+                <p>Join the conversation and make this space yours.</p>
+                <p><a asp-area="Identity" asp-page="/Account/Register">Create an account</a></p>
+                <p class="mb-0"><a asp-area="Identity" asp-page="/Account/Login">Log in</a></p>
+            }
+        </div>
+    </aside>
+
+    <section class="space-home-main">
+        <div class="space-panel">
+            <h2 class="space-panel-heading">Find Your People</h2>
+            <div class="space-panel-body">
+                <p>Browse the forums, open a discussion, and add your voice. Like or dislike discussions and replies to show what you think.</p>
+                <a asp-page="/Forums/Index" class="btn btn-primary">Browse Discussions</a>
+            </div>
+        </div>
+        <div class="space-feature-box">
+            <h2>Make it a conversation</h2>
+            <p class="mb-0">Start a discussion or reply to someone else's post. Keep it friendly, keep it interesting, and let the conversation grow.</p>
+        </div>
+    </section>
+
+    <aside class="space-panel">
+        <h2 class="space-panel-heading">About Discussion-Space</h2>
+        <div class="space-panel-body">
+            <p>A community forum for sharing ideas and chatting about the things you care about.</p>
+            <p class="mb-0"><a asp-page="/Privacy">Read our privacy information</a></p>
+        </div>
+    </aside>
 </div>
